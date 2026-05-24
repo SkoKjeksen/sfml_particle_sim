@@ -12,6 +12,8 @@
 #define WIDTH 800
 #define HEIGHT 600
 
+int alive_particles = 0;
+
 class particle {
   public:
     sf::CircleShape shape;
@@ -61,7 +63,59 @@ class particle {
         y_acc = 9.81 * 100;
 
     }
+    void wall_collide(sf::Vector2u* window_bounds, sf::Time dt)
+    {
+        float rad = shape.getRadius();
 
+        sf::Vector2f pos = get_position();
+        float x = pos.x;
+        float y = pos.y;
+
+        bool collided_x = x < 0 || x > window_bounds->x - 2 * rad;
+        bool collided_y = y < 0 || y > window_bounds->y - 2 * rad;
+
+        if (collided_y) {
+            if (pos.y >= HEIGHT - 2 * rad) {
+                pos.y = HEIGHT - 2 * rad;
+                shape.setPosition(pos);
+                set_y_vel(-get_y_vel());
+            }
+            else if (pos.y < 0) {
+                pos.y = 0;
+                shape.setPosition(pos);
+                set_y_vel(-get_y_vel());
+            }
+        }
+        if (collided_x) {
+            printf("collided_x!\n");
+            if (pos.x >= WIDTH - 2 * rad) {
+                pos.x = WIDTH - 2 * rad;
+                shape.setPosition(pos);
+                set_x_vel(-get_x_vel());
+            }
+            else if (pos.x < 0) {
+                pos.x = 0;
+                shape.setPosition(pos);
+                set_x_vel(-get_x_vel());
+            }
+        }
+    }
+
+void cull(sf::Vector2u* window_bounds)
+{
+        float x_vel = get_x_vel();
+        float y_vel = get_y_vel();
+
+        // bool out = x < -shape.getRadius() || x > window_bounds->x + shape.getRadius() ||
+        //            y < -shape.getRadius() || y > window_bounds->y + shape.getRadius();
+
+          bool out = (x_vel < 0.1 && x_vel > -0.1) && (y_vel < 0.1 && y_vel > -0.1) ;
+        if (out) {
+            kill();
+            alive_particles--;
+            printf("boii obliterated!\n");
+        }
+}
   private:
     bool alive = false;
     float x_vel = 1000.0;
@@ -73,7 +127,6 @@ class particle {
 };
 
 const int PARTICLE_POOL_SIZE = 10;
-int alive_particles = 0;
 int cycle = 0;
 std::array<particle, PARTICLE_POOL_SIZE> particle_pool;
 
@@ -100,70 +153,6 @@ void spawn_particle(sf::RenderWindow& window, float size)
   }
 }
 
-void cull(sf::Vector2u* window_bounds)
-{
-
-    for (int i = 0; i < particle_pool.size(); i++) {
-        particle* p = &particle_pool[i];
-
-        if (!p->get_alive()) {continue;}
-
-        sf::Vector2f pos = p->get_position();
-        float x = pos.x;
-        float y = pos.y;
-
-        bool out = x < -p->shape.getRadius() || x > window_bounds->x + p->shape.getRadius() ||
-                   y < -p->shape.getRadius() || y > window_bounds->y + p->shape.getRadius();
-
-        if (out) {
-            p->kill();
-            alive_particles--;
-            printf("boii obliterated!\n");
-        }
-    }
-}
-void collide(sf::Vector2u *window_bounds, sf::Time dt) {
-  for(int i = 0; i < particle_pool.size(); i++) {
-    particle *p = &particle_pool[i];
-    float rad = p->shape.getRadius();
-    if (!p->get_alive()){continue;}
-
-    sf::Vector2f pos = p->get_position();
-    float x = pos.x;
-    float y = pos.y;
-    
-    bool collided_x = x < 0 || x > window_bounds->x - 2*rad;
-    bool collided_y = y < 0 || y > window_bounds->y - 2*rad;
-    
-    if (collided_y) {
-      if (pos.y >= HEIGHT - 2*rad){
-        pos.y = HEIGHT - 2*rad;
-        p->shape.setPosition(pos);
-        p->set_y_vel(-p->get_y_vel());
-      }
-      else if (pos.y < 0) {
-        pos.y = 0;
-        p->shape.setPosition(pos);
-        p->set_y_vel(-p->get_y_vel());
-      }
-    }
-    if (collided_x) {
-      printf("collided_x!\n");
-      if (pos.x >= WIDTH - 2*PARTICLE_RAD) {
-        pos.x = WIDTH - 2*PARTICLE_RAD;
-        p->shape.setPosition(pos);
-        p->set_x_vel(-p->get_x_vel());
-      }
-      else if (pos.x < 0) {
-        pos.x = 0;
-        p->shape.setPosition(pos);
-        p->set_x_vel(-p->get_x_vel());
-
-      }
-    }
-
-  }
-}
 void poll_events(sf::RenderWindow* window)
 {
 
@@ -203,12 +192,16 @@ int main()
 
         window.clear();
         // cull(&windowBounds);
-        collide(&windowBounds, dt);
+        // collide(&windowBounds, dt);
         for (int i = 0; i < particle_pool.size(); i++) {
             if (!particle_pool[i].get_alive()) {
                 continue;
             }
-            particle_pool[i].update(dt);
+            particle_pool[i].apply_acc(dt);
+            particle_pool[i].apply_drag(dt);
+            particle_pool[i].set_position(dt);
+            particle_pool[i].wall_collide(&windowBounds, dt);
+            particle_pool[i].cull(&windowBounds);
 
             window.draw(particle_pool[i].shape);
         }
