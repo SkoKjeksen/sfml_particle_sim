@@ -1,156 +1,54 @@
 #include <SFML/Graphics.hpp>
-#include <SFML/Graphics/CircleShape.hpp>
-#include <SFML/Graphics/Color.hpp>
-#include <SFML/Graphics/RectangleShape.hpp>
-#include <SFML/Graphics/RenderWindow.hpp>
+// #include <SFML/Graphics/CircleShape.hpp>
+// #include <SFML/Graphics/Color.hpp>
+// #include <SFML/Graphics/Rect.hpp>
+// #include <SFML/Graphics/RectangleShape.hpp>
+// #include <SFML/Graphics/RenderWindow.hpp>
+#include "particle.hpp"
 #include <SFML/System/Vector2.hpp>
 #include <SFML/Window/Keyboard.hpp>
 #include <SFML/Window/Mouse.hpp>
+#include <SFML/Window/WindowBase.hpp>
 #include <execution>
 
 #define PARTICLE_RAD 40
-#define WIDTH 800
-#define HEIGHT 600
+#define COLLISION_SECTOR_ROW 10
+#define COLLISION_SECTORS COLLISION_SECTOR_ROW* COLLISION_SECTOR_ROW
+#define WIDTH 1200
+#define HEIGHT 1200
 
-int alive_particles = 0;
-
-class particle {
-  public:
-    sf::CircleShape shape;
-    
-    //Setters and getters :)
-    float get_x_vel(){return x_vel;}
-    float get_y_vel(){return y_vel;}
-    void set_x_vel(float vel){x_vel = vel;}
-    void set_y_vel(float vel){y_vel = vel;}
-    bool get_alive(){return alive;}
-    sf::Vector2f get_position(){return shape.getPosition();}
-    
-    //Physics
-    void apply_drag(sf::Time dt)
-    {
-        x_vel -= x_vel * drag * dt.asSeconds() * 0.1*shape.getRadius();
-        y_vel -= y_vel * drag * dt.asSeconds() * 0.1*shape.getRadius();
-    }
-    void apply_acc(sf::Time dt)
-    {
-        x_vel += x_acc * dt.asSeconds();
-        y_vel += y_acc * dt.asSeconds();
-    }
-    void set_position(sf::Time dt)
-    {
-        sf::Vector2f pos = get_position();
-        pos.x += x_vel * dt.asSeconds();
-        pos.y += y_vel * dt.asSeconds();
-        shape.setPosition(pos);
-    }
-    //object management
-    void update(sf::Time dt)
-    {
-        apply_acc(dt);
-        apply_drag(dt);
-        set_position(dt);
-    }
-    void kill(void) {alive = false;}
-    void init(float size, sf::Vector2f pos)
-    {
-        shape.setRadius(size);
-        shape.setPosition(pos);
-        alive = true;
-        x_vel = 1000.0;
-        y_vel = 0.0;
-        x_acc = 0;
-        y_acc = 9.81 * 100;
-
-    }
-    void wall_collide(sf::Vector2u* window_bounds, sf::Time dt)
-    {
-        float rad = shape.getRadius();
-
-        sf::Vector2f pos = get_position();
-        float x = pos.x;
-        float y = pos.y;
-
-        bool collided_x = x < 0 || x > window_bounds->x - 2 * rad;
-        bool collided_y = y < 0 || y > window_bounds->y - 2 * rad;
-
-        if (collided_y) {
-            if (pos.y >= HEIGHT - 2 * rad) {
-                pos.y = HEIGHT - 2 * rad;
-                shape.setPosition(pos);
-                set_y_vel(-get_y_vel());
-            }
-            else if (pos.y < 0) {
-                pos.y = 0;
-                shape.setPosition(pos);
-                set_y_vel(-get_y_vel());
-            }
-        }
-        if (collided_x) {
-            printf("collided_x!\n");
-            if (pos.x >= WIDTH - 2 * rad) {
-                pos.x = WIDTH - 2 * rad;
-                shape.setPosition(pos);
-                set_x_vel(-get_x_vel());
-            }
-            else if (pos.x < 0) {
-                pos.x = 0;
-                shape.setPosition(pos);
-                set_x_vel(-get_x_vel());
-            }
-        }
-    }
-
-void cull(sf::Vector2u* window_bounds)
-{
-        float x_vel = get_x_vel();
-        float y_vel = get_y_vel();
-
-        // bool out = x < -shape.getRadius() || x > window_bounds->x + shape.getRadius() ||
-        //            y < -shape.getRadius() || y > window_bounds->y + shape.getRadius();
-
-          bool out = (x_vel < 0.1 && x_vel > -0.1) && (y_vel < 0.1 && y_vel > -0.1) ;
-        if (out) {
-            kill();
-            alive_particles--;
-            printf("boii obliterated!\n");
-        }
-}
-  private:
-    bool alive = false;
-    float x_vel = 1000.0;
-    float y_vel = 0.0;
-    float x_acc = 0;
-    float y_acc = 9.81 * 100;
-    float drag = 0.4;
-    float mass = 1;
-};
-
+int aliveParticles = 0;
 const int PARTICLE_POOL_SIZE = 10;
 int cycle = 0;
 std::array<particle, PARTICLE_POOL_SIZE> particle_pool;
 
-void spawn_particle(sf::RenderWindow& window, float size)
+void spawn_particle(sf::RenderWindow& window, float size, int* alive_particles)
 {
-  sf::Vector2f mpos = (sf::Vector2f)sf::Mouse::getPosition(window);
-  if (alive_particles < PARTICLE_POOL_SIZE) {
-    for (int i = 0; i < PARTICLE_POOL_SIZE; i++) {
-        if (!particle_pool[i].get_alive()) {
-            mpos.x -= size;
-            mpos.y -= size;
+    sf::Vector2f mpos = (sf::Vector2f)sf::Mouse::getPosition(window);
 
-            particle_pool[i].init(size, mpos);
-            alive_particles++;
-            break;
+    motion_t motion = {
+        .x_vel = X_VEL, .y_vel = Y_VEL, .x_acc = X_ACC, .y_acc = Y_ACC};
+    if (*alive_particles < PARTICLE_POOL_SIZE) {
+        for (int i = 0; i < PARTICLE_POOL_SIZE; i++) {
+            if (!particle_pool[i].get_alive()) {
+                mpos.x -= size;
+                mpos.y -= size;
+
+                particle_pool[i].init(size, mpos, motion);
+                (*alive_particles)++;
+                break;
+            }
         }
     }
-  }else {
-    //No free particles, steal the oldest one?
+    else {
+        // No free particles, steal the oldest one?
 
-    particle_pool[cycle].init(size, mpos);
-    cycle++;
-    if (cycle >= PARTICLE_POOL_SIZE){ cycle = 0;}
-  }
+        particle_pool[cycle].init(size, mpos, motion);
+        cycle++;
+        if (cycle >= PARTICLE_POOL_SIZE) {
+            cycle = 0;
+        }
+    }
 }
 
 void poll_events(sf::RenderWindow* window)
@@ -165,11 +63,44 @@ void poll_events(sf::RenderWindow* window)
         if (event->is<sf::Event::MouseButtonPressed>()) {
             if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Left)) {
                 // Spawn a boii
-                spawn_particle(*window, PARTICLE_RAD);
+                spawn_particle(*window, PARTICLE_RAD, &aliveParticles);
             }
             if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Right)) {
-                spawn_particle(*window, 10);
-      }
+                spawn_particle(*window, 10, &aliveParticles);
+            }
+        }
+    }
+}
+
+std::array<sf::FloatRect, COLLISION_SECTORS> collisionSectors;
+std::array<sf::RectangleShape, COLLISION_SECTORS> debugRectangles;
+
+void init_coll_sectors(
+    std::array<sf::FloatRect, COLLISION_SECTORS>* collision_sectors,
+    sf::Vector2u* window_bounds)
+{
+
+    sf::Vector2f size;
+    size.x = (window_bounds->x / (float)COLLISION_SECTOR_ROW);
+    size.y = (window_bounds->y / (float)COLLISION_SECTOR_ROW);
+
+    for (int i = 0; i < COLLISION_SECTOR_ROW; i++) {
+
+        for (int j = 0; j < COLLISION_SECTOR_ROW; j++) {
+
+            sf::Vector2f pos;
+            pos.y = ((window_bounds->y / (float)COLLISION_SECTOR_ROW) * i);
+            pos.x = ((window_bounds->x / (float)COLLISION_SECTOR_ROW) * j);
+
+            int idx = i * COLLISION_SECTOR_ROW + j;
+
+            (*collision_sectors)[idx] = sf::FloatRect(pos, size);
+
+            debugRectangles[idx] = sf::RectangleShape(size);
+            debugRectangles[idx].setPosition(pos);
+            debugRectangles[idx].setOutlineColor(sf::Color::Green);
+            debugRectangles[idx].setFillColor(sf::Color::Transparent);
+            debugRectangles[idx].setOutlineThickness(1);
         }
     }
 }
@@ -177,11 +108,12 @@ void poll_events(sf::RenderWindow* window)
 int main()
 {
     sf::Clock gameClock;
-    sf::Time dt;
-    sf::Time prevTime;
+    sf::Time dt, prevTime;
     sf::RenderWindow window(sf::VideoMode({WIDTH, HEIGHT}), "SFML works!");
+
     sf::Vector2u windowBounds = window.getSize();
-    // printf("x: %d, x:%d\n", windowBounds.x, windowBounds.y);
+    // Init collision_sectors
+    init_coll_sectors(&collisionSectors, &windowBounds);
 
     while (window.isOpen()) {
         sf::Time currentTime = gameClock.getElapsedTime();
@@ -191,8 +123,7 @@ int main()
         poll_events(&window);
 
         window.clear();
-        // cull(&windowBounds);
-        // collide(&windowBounds, dt);
+
         for (int i = 0; i < particle_pool.size(); i++) {
             if (!particle_pool[i].get_alive()) {
                 continue;
@@ -200,12 +131,38 @@ int main()
             particle_pool[i].apply_acc(dt);
             particle_pool[i].apply_drag(dt);
             particle_pool[i].set_position(dt);
-            particle_pool[i].wall_collide(&windowBounds, dt);
-            particle_pool[i].cull(&windowBounds);
+            particle_pool[i].wall_collide(&windowBounds, dt, HEIGHT, WIDTH);
+            // particle_pool[i].cull(&windowBounds, &aliveParticles);
 
             window.draw(particle_pool[i].shape);
+        }
+        for (int i = 0; i < COLLISION_SECTORS; i++) {
+            window.draw(debugRectangles[i]);
+        }
+        for (int i = 0; i < COLLISION_SECTORS; i++) {
+
+            sf::FloatRect coll_sec = (collisionSectors[i]);
+
+            for (int j = 0; j < PARTICLE_POOL_SIZE; j++) {
+                if (!particle_pool[j].get_alive()) {
+                    continue;
+                }
+                sf::Vector2f part_pos = particle_pool[j].get_position();
+
+                float sec_left = coll_sec.position.x;
+                float sec_right = coll_sec.position.x + coll_sec.size.x;
+                float sec_top = coll_sec.position.y;
+                float sec_bottom = coll_sec.position.y + coll_sec.size.y;
+
+                bool inside =
+                    (part_pos.x > sec_left) && (part_pos.x < sec_right) &&
+                    (part_pos.y > sec_top) && (part_pos.y < sec_bottom);
+
+                if (inside) {
+                    printf("ball inside sector %d\n", i);
+                }
+            }
         }
         window.display();
     }
 }
-
