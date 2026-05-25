@@ -72,9 +72,9 @@ void poll_events(sf::RenderWindow* window)
     }
 }
 
- struct Sector_t{
-      sf::FloatRect bounds;
-      std::vector<int> particles;
+struct Sector_t {
+    sf::FloatRect bounds;
+    std::vector<int> particles;
 };
 std::array<Sector_t, COLLISION_SECTORS> collisionSectors;
 std::array<sf::RectangleShape, COLLISION_SECTORS> debugRectangles;
@@ -108,79 +108,78 @@ void init_coll_sectors(
     }
 }
 
-void check_coll_sectors(std::array<Sector_t, COLLISION_SECTORS> *coll_sectors){
+void check_coll_sectors(std::array<Sector_t, COLLISION_SECTORS>* coll_sectors)
+{
 
-        for (int i = 0; i < COLLISION_SECTORS; i++) {
-        //Clear last frame collisions
+    for (int i = 0; i < COLLISION_SECTORS; i++) {
+        // Clear last frame collisions
         (*coll_sectors)[i].particles.clear();
 
-            sf::FloatRect coll_sec = (*coll_sectors)[i].bounds;
+        sf::FloatRect coll_sec = (*coll_sectors)[i].bounds;
 
-            for (int j = 0; j < PARTICLE_POOL_SIZE; j++) {
-                if (!particlePool[j].get_alive()) {
-                    continue;
-                }
-                sf::Vector2f part_pos = particlePool[j].get_position();
-                float part_rad = particlePool[j].shape.getRadius();
-                part_pos.x += part_rad;
-                part_pos.y += part_rad;
-
-                float sec_left = coll_sec.position.x;
-                float sec_right = coll_sec.position.x + coll_sec.size.x;
-                float sec_top = coll_sec.position.y;
-                float sec_bottom = coll_sec.position.y + coll_sec.size.y;
-
-                bool inside =
-                    (part_pos.x > sec_left) && (part_pos.x < sec_right) &&
-                    (part_pos.y > sec_top) && (part_pos.y < sec_bottom);
-
-                if (inside) {
-                    (*coll_sectors)[i].particles.push_back(j);
-                  
-                }
+        for (int j = 0; j < PARTICLE_POOL_SIZE; j++) {
+            if (!particlePool[j].get_alive()) {
+                continue;
             }
-          // if ((*coll_sectors)[i].particles.size() > 1)
-          // printf("secotr %d contains %zu particles\n", i, (*coll_sectors)[i].particles.size());
+            sf::Vector2f part_pos = particlePool[j].get_position();
+            float part_rad = particlePool[j].shape.getRadius();
+            part_pos.x += part_rad;
+            part_pos.y += part_rad;
+
+            float sec_left = coll_sec.position.x;
+            float sec_right = coll_sec.position.x + coll_sec.size.x;
+            float sec_top = coll_sec.position.y;
+            float sec_bottom = coll_sec.position.y + coll_sec.size.y;
+
+            bool inside = (part_pos.x > sec_left) && (part_pos.x < sec_right) &&
+                          (part_pos.y > sec_top) && (part_pos.y < sec_bottom);
+
+            if (inside) {
+                (*coll_sectors)[i].particles.push_back(j);
+            }
         }
+    }
 }
 
-void fine_check_coll_sectors(std::array<Sector_t, COLLISION_SECTORS> *coll_sectors, std::array<particle, PARTICLE_POOL_SIZE> *particle_pool){
-  for (int i = 0; i < COLLISION_SECTORS; i++){
-    auto& sector = (*coll_sectors)[i];
-    auto& list = (*coll_sectors)[i].particles;
-    int n = list.size();
+void fine_check_coll_sectors(
+    std::array<Sector_t, COLLISION_SECTORS>* coll_sectors,
+    std::array<particle, PARTICLE_POOL_SIZE>* particle_pool)
+{
+    for (int i = 0; i < COLLISION_SECTORS; i++) {
+        auto& sector = (*coll_sectors)[i];
+        auto& list = (*coll_sectors)[i].particles;
+        int n = list.size();
 
-    if(n < 2) {
-      continue;
-    }
-    
-    for (int a = 0; a < n; a++) {
-      int idxA = list[a];
-      sf::Vector2f posA = (*particle_pool)[idxA].get_position();
-      float radA = (*particle_pool)[idxA].shape.getRadius();
-      sf::Vector2f centerA;
-      centerA.x = posA.x + radA;
-      centerA.y = posA.y + radA;
-
-      for ( int b = a + 1; b < n; b++){
-        int idxB = list[b];
-        sf::Vector2f posB = (*particle_pool)[idxB].get_position();
-        float radB = (*particle_pool)[idxB].shape.getRadius();
-        sf::Vector2f centerB;
-        centerB.x = posB.x + radB;
-        centerB.y = posB.y + radB;
-
-        float deltaX = centerA.x - centerB.x;
-        float deltaY = centerA.y - centerB.y;
-        float dist2 = deltaX * deltaX + deltaY * deltaY;
-        float rad = radA + radB;
-        if (dist2 < rad * rad) {
-          printf("Collision detected!\n");
+        if (n < 2) {
+            continue;
         }
-      }
-    }
-  }
 
+        for (int a = 0; a < n; a++) {
+            int idxA = list[a];
+            sf::Vector2f posA = (*particle_pool)[idxA].get_position();
+            float radA = (*particle_pool)[idxA].shape.getRadius();
+            sf::Vector2f centerA;
+            centerA.x = posA.x + radA;
+            centerA.y = posA.y + radA;
+
+            for (int b = a + 1; b < n; b++) {
+                int idxB = list[b];
+                sf::Vector2f posB = (*particle_pool)[idxB].get_position();
+                float radB = (*particle_pool)[idxB].shape.getRadius();
+                sf::Vector2f centerB;
+                centerB.x = posB.x + radB;
+                centerB.y = posB.y + radB;
+
+                float deltaX = centerA.x - centerB.x;
+                float deltaY = centerA.y - centerB.y;
+                float dist2 = deltaX * deltaX + deltaY * deltaY;
+                float rad = radA + radB;
+                if (dist2 < rad * rad) {
+                    printf("Collision detected!\n");
+                }
+            }
+        }
+    }
 }
 
 int main()
@@ -217,7 +216,7 @@ int main()
         for (int i = 0; i < COLLISION_SECTORS; i++) {
             window.draw(debugRectangles[i]);
         }
-        //collisionSector check
+        // collisionSector check
         check_coll_sectors(&(collisionSectors));
         fine_check_coll_sectors(&collisionSectors, &particlePool);
         window.display();
