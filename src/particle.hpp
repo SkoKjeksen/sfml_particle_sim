@@ -12,10 +12,10 @@
 #include <SFML/Window/Keyboard.hpp>
 #include <SFML/Window/Mouse.hpp>
 
-#define X_VEL 1000
-#define Y_VEL 100
+#define X_VEL 0
+#define Y_VEL 0
 #define X_ACC 0
-#define Y_ACC 9.81 * 10
+#define Y_ACC 0
 
 typedef struct {
     float x_vel;
