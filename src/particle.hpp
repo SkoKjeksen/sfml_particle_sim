@@ -12,10 +12,10 @@
 #include <SFML/Window/Keyboard.hpp>
 #include <SFML/Window/Mouse.hpp>
 
-#define X_VEL 0
+#define X_VEL 1000
 #define Y_VEL 0
 #define X_ACC 0
-#define Y_ACC 0
+#define Y_ACC 9.81*100
 
 typedef struct {
     float x_vel;
@@ -32,9 +32,11 @@ public:
 
     float get_x_vel();
     float get_y_vel();
+    motion_t get_motion();
 
     void set_x_vel(float vel);
     void set_y_vel(float vel);
+    void set_motion(motion_t inp);
     bool get_alive();
     sf::Vector2f get_position();
     void apply_drag(sf::Time dt);
@@ -47,10 +49,11 @@ public:
 
 private:
     bool alive = false;
-    float x_vel = X_VEL;
-    float y_vel = Y_VEL;
-    float x_acc = X_ACC;
-    float y_acc = Y_ACC;
+    motion_t motion = { .x_vel = X_VEL, .y_vel = Y_VEL, .x_acc = X_ACC, .y_acc=Y_ACC};
+    // float x_vel = X_VEL;
+    // float y_vel = Y_VEL;
+    // float x_acc = X_ACC;
+    // float y_acc = Y_ACC;
     float drag = 0.4;
     float mass = 1;
 

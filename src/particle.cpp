@@ -9,32 +9,61 @@
 #include <SFML/Window/Keyboard.hpp>
 #include <SFML/Window/Mouse.hpp>
 
-     // Setters and getters :)
-float particle::get_x_vel() {return x_vel;}
-float particle::get_y_vel() {return y_vel;}
-void particle::set_x_vel(float vel) {x_vel = vel;}
-void particle::set_y_vel(float vel) {y_vel = vel;}
-bool particle::get_alive() {return alive;}
-sf::Vector2f particle::get_position() {return shape.getPosition();}
-     // Physics
+// Setters and getters :)
+float particle::get_x_vel()
+{
+    return motion.x_vel;
+}
+float particle::get_y_vel()
+{
+    return motion.y_vel;
+}
+motion_t particle::get_motion()
+{
+    return motion;
+}
+bool particle::get_alive()
+{
+    return alive;
+}
+sf::Vector2f particle::get_position()
+{
+    return shape.getPosition();
+}
+
+void particle::set_x_vel(float vel)
+{
+    motion.x_vel = vel;
+}
+void particle::set_y_vel(float vel)
+{
+    motion.y_vel = vel;
+}
+void particle::set_motion(motion_t inp)
+{
+    motion = inp;
+}
+// Physics
 void particle::apply_drag(sf::Time dt)
 {
-    x_vel -= x_vel * drag * dt.asSeconds() * 0.1 * shape.getRadius();
-    y_vel -= y_vel * drag * dt.asSeconds() * 0.1 * shape.getRadius();
+    motion.x_vel -=
+        motion.x_vel * drag * dt.asSeconds() * 0.1 * shape.getRadius();
+    motion.y_vel -=
+        motion.y_vel * drag * dt.asSeconds() * 0.1 * shape.getRadius();
 }
 void particle::apply_acc(sf::Time dt)
 {
-    x_vel += x_acc * dt.asSeconds();
-    y_vel += y_acc * dt.asSeconds();
+    motion.x_vel += motion.x_acc * dt.asSeconds();
+    motion.y_vel += motion.y_acc * dt.asSeconds();
 }
 void particle::set_position(sf::Time dt)
 {
     sf::Vector2f pos = get_position();
-    pos.x += x_vel * dt.asSeconds();
-    pos.y += y_vel * dt.asSeconds();
+    pos.x += motion.x_vel * dt.asSeconds();
+    pos.y += motion.y_vel * dt.asSeconds();
     shape.setPosition(pos);
 }
-     // object management
+// object management
 void particle::kill(void)
 {
     alive = false;
@@ -44,12 +73,13 @@ void particle::init(float size, sf::Vector2f pos, motion_t motion)
     shape.setRadius(size);
     shape.setPosition(pos);
     alive = true;
-    x_vel = motion.x_vel;
-    y_vel = motion.y_vel;
-    x_acc = motion.x_acc;
-    y_acc = motion.y_acc;
+    motion.x_vel = motion.x_vel;
+    motion.y_vel = motion.y_vel;
+    motion.x_acc = motion.x_acc;
+    motion.y_acc = motion.y_acc;
 }
-void particle::wall_collide(sf::Vector2u* window_bounds, sf::Time dt, int height, int width)
+void particle::wall_collide(sf::Vector2u* window_bounds, sf::Time dt,
+                            int height, int width)
 {
     float rad = shape.getRadius();
 
@@ -87,7 +117,7 @@ void particle::wall_collide(sf::Vector2u* window_bounds, sf::Time dt, int height
     }
 }
 
-void particle::cull(sf::Vector2u* window_bounds, int *alive_particles)
+void particle::cull(sf::Vector2u* window_bounds, int* alive_particles)
 {
     float x_vel = get_x_vel();
     float y_vel = get_y_vel();
@@ -97,11 +127,9 @@ void particle::cull(sf::Vector2u* window_bounds, int *alive_particles)
     //            y < -shape.getRadius() || y > window_bounds->y +
     //            shape.getRadius();
 
-    bool out =
-        (x_vel < 0.1 && x_vel > -0.1) && (y_vel < 0.1 && y_vel > -0.1);
+    bool out = (x_vel < 0.1 && x_vel > -0.1) && (y_vel < 0.1 && y_vel > -0.1);
     if (out) {
         kill();
         (*alive_particles)--;
     }
 }
-
