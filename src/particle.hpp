@@ -55,7 +55,7 @@ private:
     // float x_acc = X_ACC;
     // float y_acc = Y_ACC;
     float drag = 0.4;
-    float mass = 1;
+    float mass;
 
 };
 

@@ -77,6 +77,8 @@ void particle::init(float size, sf::Vector2f pos, motion_t motion)
     motion.y_vel = motion.y_vel;
     motion.x_acc = motion.x_acc;
     motion.y_acc = motion.y_acc;
+
+    mass = 2*3.14*size;
 }
 void particle::wall_collide(sf::Vector2u* window_bounds, sf::Time dt,
                             int height, int width)

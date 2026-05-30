@@ -18,7 +18,7 @@
 #define HEIGHT 1200
 
 int aliveParticles = 0;
-const int PARTICLE_POOL_SIZE = 10;
+const int PARTICLE_POOL_SIZE = 1000;
 int cycle = 0;
 std::array<particle, PARTICLE_POOL_SIZE> particlePool;
 
@@ -176,6 +176,47 @@ void fine_check_coll_sectors(
                 float rad = radA + radB;
                 if (dist2 < rad * rad) {
                     printf("Collision detected!\n");
+                    float dist = sqrt(dist2);
+          float overlap = (radA + radB) - dist;
+                    sf::Vector2f normal;
+                    normal.x = deltaX;
+                    normal.y = deltaY;
+                    normal.x /= dist;
+                    normal.y /= dist;
+
+                    motion_t motionA = (*particle_pool)[idxA].get_motion();
+                    motion_t motionB = (*particle_pool)[idxB].get_motion();
+
+                    float relativeVelX = motionA.x_vel - motionB.x_vel;
+                    float relativeVelY = motionA.y_vel - motionB.y_vel;
+
+                    // Dot products are useful???
+                    float velAlongNormal =
+                        relativeVelX * normal.x + relativeVelY * normal.y;
+
+                    if (velAlongNormal > 0.0) {
+                        // already moving apart
+                        continue;
+                    }
+                    motionA.x_vel -= velAlongNormal * normal.x;
+                    motionA.y_vel -= velAlongNormal * normal.y;
+
+                    motionB.x_vel += velAlongNormal * normal.x;
+                    motionB.y_vel += velAlongNormal * normal.y;
+        
+                    posA.x -= normal.x * overlap * 0.5f;
+                    posA.y -= normal.y * overlap * 0.5f;
+
+                    posB.x += normal.x * overlap * 0.5f;
+                    posB.y += normal.y * overlap * 0.5f;
+
+                    (*particle_pool)[idxA].set_motion(motionA);
+                    (*particle_pool)[idxB].set_motion(motionB);
+                      
+                    (*particle_pool)[idxA].shape.setPosition(posA);
+                    (*particle_pool)[idxB].shape.setPosition(posB);
+
+                    
                 }
             }
         }
