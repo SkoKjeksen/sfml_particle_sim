@@ -1,10 +1,5 @@
-#include <SFML/Graphics.hpp>
-// #include <SFML/Graphics/CircleShape.hpp>
-// #include <SFML/Graphics/Color.hpp>
-// #include <SFML/Graphics/Rect.hpp>
-// #include <SFML/Graphics/RectangleShape.hpp>
-// #include <SFML/Graphics/RenderWindow.hpp>
 #include "particle.hpp"
+#include <SFML/Graphics.hpp>
 #include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
 #include <SFML/Window/Keyboard.hpp>
@@ -12,13 +7,13 @@
 #include <SFML/Window/WindowBase.hpp>
 #include <execution>
 
-constexpr int COLLISION_SECTOR_ROW = 2;
-constexpr int COLLISION_SECTORS = COLLISION_SECTOR_ROW* COLLISION_SECTOR_ROW;
+constexpr int COLLISION_SECTOR_ROW = 10;
+constexpr int COLLISION_SECTORS = COLLISION_SECTOR_ROW * COLLISION_SECTOR_ROW;
 constexpr int WIDTH = 1200;
 constexpr int HEIGHT = 1200;
 
 int aliveParticles = 0;
-const int PARTICLE_POOL_SIZE = 1000;
+const int PARTICLE_POOL_SIZE = 100;
 int cycle = 0;
 std::array<particle, PARTICLE_POOL_SIZE> particlePool;
 
@@ -41,7 +36,7 @@ void spawn_particle(sf::RenderWindow& window, float size, int& alive_particles)
     }
     else {
         // No free particles, steal the oldest one?
-        particlePool[cycle].init(size, mpos, motion);
+        particlePool[cycle].reset(size, mpos, motion);
         cycle++;
         if (cycle >= PARTICLE_POOL_SIZE) {
             cycle = 0;
@@ -119,7 +114,7 @@ void check_coll_sectors(std::array<Sector_t, COLLISION_SECTORS>& coll_sectors)
             if (!particlePool[j].get_alive()) {
                 continue;
             }
-            sf::Vector2f part_pos = particlePool[j].get_position();
+            sf::Vector2f part_pos = particlePool[j].shape.getPosition();
             float part_rad = particlePool[j].shape.getRadius();
             part_pos.x += part_rad;
             part_pos.y += part_rad;
@@ -154,7 +149,7 @@ void fine_check_coll_sectors(
 
         for (int a = 0; a < n; a++) {
             int idxA = list[a];
-            sf::Vector2f posA = particle_pool[idxA].get_position();
+            sf::Vector2f posA = particle_pool[idxA].shape.getPosition();
             float radA = particle_pool[idxA].shape.getRadius();
             sf::Vector2f centerA;
             centerA.x = posA.x + radA;
@@ -162,7 +157,7 @@ void fine_check_coll_sectors(
 
             for (int b = a + 1; b < n; b++) {
                 int idxB = list[b];
-                sf::Vector2f posB = particle_pool[idxB].get_position();
+                sf::Vector2f posB = particle_pool[idxB].shape.getPosition();
                 float radB = particle_pool[idxB].shape.getRadius();
                 sf::Vector2f centerB;
                 centerB.x = posB.x + radB;
@@ -175,15 +170,15 @@ void fine_check_coll_sectors(
                 if (dist2 < rad * rad) {
                     printf("Collision detected!\n");
                     float dist = sqrt(dist2);
-          float overlap = (radA + radB) - dist;
+                    float overlap = (radA + radB) - dist;
                     sf::Vector2f normal;
                     normal.x = deltaX;
                     normal.y = deltaY;
                     normal.x /= dist;
                     normal.y /= dist;
 
-                    motion_t motionA = particle_pool[idxA].get_motion();
-                    motion_t motionB = particle_pool[idxB].get_motion();
+                    motion_t& motionA = particle_pool[idxA].get_motion();
+                    motion_t& motionB = particle_pool[idxB].get_motion();
 
                     float relativeVelX = motionA.x_vel - motionB.x_vel;
                     float relativeVelY = motionA.y_vel - motionB.y_vel;
@@ -201,7 +196,7 @@ void fine_check_coll_sectors(
 
                     motionB.x_vel += velAlongNormal * normal.x;
                     motionB.y_vel += velAlongNormal * normal.y;
-        
+
                     posA.x -= normal.x * overlap * 0.5f;
                     posA.y -= normal.y * overlap * 0.5f;
 
@@ -210,11 +205,9 @@ void fine_check_coll_sectors(
 
                     particle_pool[idxA].set_motion(motionA);
                     particle_pool[idxB].set_motion(motionB);
-                      
+
                     particle_pool[idxA].shape.setPosition(posA);
                     particle_pool[idxB].shape.setPosition(posB);
-
-                    
                 }
             }
         }
@@ -247,7 +240,7 @@ int main()
             particle.apply_acc(dt);
             particle.apply_drag(dt);
             particle.set_position(dt);
-            particle.wall_collide(&windowBounds, dt, HEIGHT, WIDTH);
+            particle.wall_collide(windowBounds, dt, HEIGHT, WIDTH);
             window.draw(particle.shape);
         }
 
